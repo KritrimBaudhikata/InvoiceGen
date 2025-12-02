@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS invoices (
     invoice_number VARCHAR(100) NOT NULL,
     company_name TEXT,
     company_name_nepali TEXT,
+    company_registered_number VARCHAR(100),
     billed_to TEXT,
     ship_to TEXT,
     date DATE NOT NULL,
@@ -25,6 +26,10 @@ CREATE TABLE IF NOT EXISTS invoices (
     amount_paid DECIMAL(10,2) DEFAULT 0,
     logo_path TEXT,
     categories JSONB DEFAULT '[]'::jsonb,
+    bank_account_details TEXT,
+    bank_name TEXT,
+    account_name TEXT,
+    account_number VARCHAR(50),
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     user_id VARCHAR(100) DEFAULT 'default'

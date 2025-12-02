@@ -71,6 +71,11 @@ if 'invoice_data' not in st.session_state:
 if 'editing_invoice_id' not in st.session_state:
     st.session_state.editing_invoice_id = None
 
+# Cache form data in session state for persistence across reloads
+# This ensures form values are retained when the app reloads
+if 'form_cache' not in st.session_state:
+    st.session_state.form_cache = {}
+
 # Authentication
 if not st.session_state.authenticated:
     authenticate_user()
@@ -118,6 +123,7 @@ else:
         st.session_state.invoice_data = DEFAULT_INVOICE_DATA.copy()
         st.session_state.invoice_data['date'] = datetime.now().strftime('%Y-%m-%d')
         st.session_state.editing_invoice_id = None
+        st.session_state.form_cache = {}  # Clear cache on reset
         st.rerun()
     
     if page == "Create Invoice":

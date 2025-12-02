@@ -38,6 +38,7 @@ class InvoiceDB:
             'invoice_number': invoice_data.get('invoice_number', ''),
             'company_name': invoice_data.get('company_name', ''),
             'company_name_nepali': invoice_data.get('company_name_nepali', ''),
+            'company_registered_number': invoice_data.get('company_registered_number', ''),
             'billed_to': invoice_data.get('billed_to', ''),
             'ship_to': invoice_data.get('ship_to', ''),
             'date': invoice_data.get('date', ''),
@@ -52,7 +53,11 @@ class InvoiceDB:
             'shipping': float(invoice_data.get('shipping', 0)),
             'amount_paid': float(invoice_data.get('amount_paid', 0)),
             'logo_path': invoice_data.get('logo_path', ''),
-            'categories': json.dumps(invoice_data.get('categories', []))
+            'categories': json.dumps(invoice_data.get('categories', [])),
+            'bank_account_details': invoice_data.get('bank_account_details', ''),
+            'bank_name': invoice_data.get('bank_name', ''),
+            'account_name': invoice_data.get('account_name', ''),
+            'account_number': invoice_data.get('account_number', '')
         }
         
         try:
@@ -129,6 +134,7 @@ class InvoiceDB:
                 'invoice_number': invoice['invoice_number'],
                 'company_name': invoice.get('company_name', ''),
                 'company_name_nepali': invoice.get('company_name_nepali', ''),
+                'company_registered_number': invoice.get('company_registered_number', ''),
                 'billed_to': invoice.get('billed_to', ''),
                 'ship_to': invoice.get('ship_to', ''),
                 'date': invoice['date'],
@@ -145,6 +151,10 @@ class InvoiceDB:
                 'amount_paid': float(invoice.get('amount_paid', 0)),
                 'logo_path': invoice.get('logo_path', ''),
                 'categories': json.loads(invoice.get('categories', '[]')),
+                'bank_account_details': invoice.get('bank_account_details', ''),
+                'bank_name': invoice.get('bank_name', ''),
+                'account_name': invoice.get('account_name', ''),
+                'account_number': invoice.get('account_number', ''),
                 'items': items
             }
             

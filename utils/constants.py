@@ -7,6 +7,7 @@ DEFAULT_INVOICE_DATA = {
     'invoice_number': '',
     'company_name': '',
     'company_name_nepali': '',
+    'company_registered_number': '',  # Company registration number
     'billed_to': '',
     'ship_to': '',
     'date': '',
@@ -16,14 +17,15 @@ DEFAULT_INVOICE_DATA = {
     'items': [],
     'notes': '',
     'terms': '',
-    'tax_rate': 0,
+    'tax_rate': 0.0,  # Ensure float type
     'taxable_items': [],
-    'discount': 0,
+    'discount': 0.0,  # Ensure float type
     'discount_type': 'percentage',  # 'percentage' or 'fixed'
-    'shipping': 0,
-    'amount_paid': 0,
+    'shipping': 0.0,  # Ensure float type
+    'amount_paid': 0.0,  # Ensure float type
     'logo_path': None,
-    'categories': []
+    'categories': [],
+    'bank_account_details': ''  # Bank account information
 }
 
 # Supported image formats for logo upload
