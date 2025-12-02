@@ -7,25 +7,30 @@ A comprehensive invoice generator application built with Streamlit that supports
 ### Core Features
 - ✅ Logo upload
 - ✅ Company information (English and Nepali)
+- ✅ Company registered number
 - ✅ Invoice details (number, date, payment terms, due date, PO number)
 - ✅ Billing information (Bill To, Ship To)
 - ✅ Line items with quantity, rate, and amount
+- ✅ Items grouped by category (category-based table layout)
 - ✅ Add/remove line items
-- ✅ Notes and terms sections
+- ✅ Notes and terms sections (formatted as bulleted lists)
 - ✅ Tax calculation (on selected items only)
 - ✅ Discounts (percentage or fixed)
 - ✅ Shipping costs
-- ✅ Financial summary (subtotal, tax, discount, shipping, total, amount paid, balance due)
+- ✅ Financial summary (subtotal, tax, discount, shipping, grand total, amount paid, balance due)
+- ✅ Bank account details (Bank Name, Account Name, Account Number - displayed on separate lines)
 - ✅ PDF export
 
 ### Additional Features
-- ✅ Item categories
+- ✅ Item categories with horizontal management
 - ✅ Invoice history grouped by month
 - ✅ Edit past invoices
 - ✅ Tax on selected items only (not on subtotal)
 - ✅ PDF generation in English, Nepali, or both languages
+- ✅ Nepali font support (Preeti, NotoSansDevanagari, Mangal, Kalimati)
 - ✅ User authentication/login system
 - ✅ Responsive design for mobile devices
+- ✅ Form data persistence (values retained on reload)
 
 ## Installation
 
@@ -78,13 +83,14 @@ streamlit run app.py
    **Important:** Change the default password after first login for security!
 
 3. Create an invoice:
-   - Fill in company information
+   - Fill in company information (English, Nepali, and registered number)
+   - Add bank account details (Bank Name, Account Name, Account Number)
    - Add invoice details
-   - Add line items (you can create categories first)
+   - Create categories and add line items (items are grouped by category)
    - Mark items as taxable if needed
    - Set tax rate (applies only to taxable items)
    - Add discounts, shipping, and payment information
-   - Generate PDF in your preferred language
+   - Generate PDF in your preferred language (English, Nepali, or both)
 
 4. View and edit past invoices:
    - Navigate to "Invoice History" in the sidebar
@@ -112,7 +118,10 @@ InvoiceGen/
 ├── database/                   # Database layer
 │   ├── invoice_db.py          # Main database operations
 │   ├── json_fallback.py       # JSON storage (fallback)
-│   └── schema.sql             # Supabase database schema
+│   ├── schema.sql             # Supabase database schema
+│   ├── migration_add_bank_account.sql  # Migration for bank_account_details
+│   ├── migration_add_company_registered_number.sql  # Migration for company reg number
+│   └── migration_add_bank_fields.sql  # Migration for separate bank fields
 │
 ├── utils/                      # Utility functions
 │   ├── calculations.py        # Financial calculations
@@ -154,10 +163,14 @@ InvoiceGen/
 
 ### Adding Nepali Font Support
 
-1. Download a Nepali font file (e.g., Preeti.ttf)
-2. Create a `fonts/` directory
-3. Place the font file in `fonts/Preeti.ttf`
-4. The application will automatically detect and use it
+1. Download a Nepali font file. Supported fonts:
+   - Preeti.ttf (recommended)
+   - NotoSansDevanagari-Regular.ttf
+   - Mangal.ttf
+   - Kalimati.ttf
+2. Create a `fonts/` directory in the project root
+3. Place the font file in the `fonts/` directory (e.g., `fonts/Preeti.ttf`)
+4. The application will automatically detect and use it for Nepali text rendering
 
 ### Modifying Invoice Template
 
@@ -199,9 +212,11 @@ The application includes responsive CSS that adapts to mobile devices:
 - You can reset by deleting `.auth.json` (will recreate with defaults)
 
 ### Nepali Text Not Displaying
-- Ensure Nepali font file is in `fonts/Preeti.ttf`
+- Ensure Nepali font file is in `fonts/` directory (Preeti.ttf, NotoSansDevanagari-Regular.ttf, Mangal.ttf, or Kalimati.ttf)
 - Font file must be a valid TTF file
-- Application will fall back to default font if Nepali font is unavailable
+- Application will automatically detect supported Nepali fonts
+- Falls back to Unicode support if no Nepali font is available (may not render perfectly)
+- For best results, use Preeti.ttf or NotoSansDevanagari-Regular.ttf
 
 ## License
 

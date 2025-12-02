@@ -26,7 +26,10 @@ InvoiceGen/
 │   ├── __init__.py
 │   ├── invoice_db.py         # Main database operations (Supabase/JSON)
 │   ├── json_fallback.py      # JSON-based fallback storage
-│   └── schema.sql            # Supabase database schema
+│   ├── schema.sql            # Supabase database schema
+│   ├── migration_add_bank_account.sql  # Migration for bank_account_details
+│   ├── migration_add_company_registered_number.sql  # Migration for company reg number
+│   └── migration_add_bank_fields.sql  # Migration for separate bank fields
 │
 ├── utils/                     # Utility functions
 │   ├── __init__.py
@@ -37,6 +40,7 @@ InvoiceGen/
 │   ├── __init__.py
 │   └── components.py         # Reusable Streamlit UI components
 │
+├── fonts/                     # Nepali font files (optional)
 ├── invoices/                  # Local JSON storage (if not using Supabase)
 ├── uploads/                   # Uploaded logo files
 └── generated_pdfs/            # Generated PDF files
@@ -50,7 +54,7 @@ InvoiceGen/
 
 **Key Responsibilities**:
 - Page configuration and styling
-- Session state initialization
+- Session state initialization with form caching
 - Navigation routing
 - Callback function definitions
 - Integration of all modules
@@ -60,6 +64,12 @@ InvoiceGen/
 - `pdf_generator.PDFGenerator`
 - `auth.authenticate_user`
 - `ui.components.render_invoice_form`
+
+**Session State Management**:
+- `authenticated`: User authentication status
+- `invoice_data`: Current invoice form data (persists across reloads)
+- `editing_invoice_id`: ID of invoice being edited
+- `form_cache`: Cache for form values
 
 ### 2. Database Layer (`database/`)
 
@@ -71,12 +81,20 @@ InvoiceGen/
 - Unified API for both storage backends
 - Handles invoice and item relationships
 - Month-based invoice grouping
+- Supports all invoice fields including company registered number and bank details
 
 **Methods**:
 - `save_invoice(invoice_data)`: Save or update invoice
 - `get_invoice(invoice_id)`: Retrieve single invoice
 - `delete_invoice(invoice_id)`: Delete invoice
 - `get_invoices_by_month()`: Get invoices grouped by month
+
+**Data Fields Handled**:
+- Company information (name, Nepali name, registered number)
+- Bank account details (bank_name, account_name, account_number)
+- Invoice metadata (number, dates, payment terms)
+- Line items with categories
+- Financial calculations (tax, discount, shipping)
 
 #### `database/json_fallback.py`
 **Purpose**: JSON-based storage for local development or when Supabase is unavailable.
@@ -100,6 +118,8 @@ InvoiceGen/
 1. **invoices**: Main invoice data
    - UUID primary key
    - Invoice details (number, dates, company info)
+   - Company information (name, Nepali name, registered number)
+   - Bank account details (bank_name, account_name, account_number, bank_account_details)
    - Financial fields (tax, discount, shipping)
    - JSONB for categories
    - Timestamps (created_at, updated_at)
@@ -120,6 +140,11 @@ InvoiceGen/
 
 **Triggers**: Auto-update `updated_at` timestamp
 
+**Migration Files**:
+- `migration_add_bank_account.sql`: Adds `bank_account_details` column
+- `migration_add_company_registered_number.sql`: Adds `company_registered_number` column
+- `migration_add_bank_fields.sql`: Adds separate bank fields (`bank_name`, `account_name`, `account_number`)
+
 ### 3. Configuration (`config/`)
 
 #### `config/database.py`
@@ -138,20 +163,43 @@ InvoiceGen/
 
 ### 4. PDF Generation (`pdf_generator.py`)
 
-**Purpose**: Generate PDF invoices with multi-language support.
+**Purpose**: Generate PDF invoices with multi-language support and advanced formatting.
 
 **Key Features**:
 - English, Nepali, or bilingual PDFs
-- Professional invoice layout
-- Logo support with aspect ratio preservation
+- Professional invoice layout with centered company name
+- Logo support with aspect ratio preservation and centering
+- Category-based item grouping (items displayed by category)
 - Taxable item indicators
-- Financial summary calculations
+- Financial summary with "Grand Total" (not "Total")
+- Bank account details on separate lines
+- Terms formatted as bulleted lists
+- Company registered number display
+- Improved Nepali font support
+
+**Font Support**:
+- Supports multiple Nepali fonts: Preeti, NotoSansDevanagari, Mangal, Kalimati
+- Automatic font detection from `fonts/` directory
+- Falls back to Unicode support if no Nepali font available
+- Uses `NepaliText` style for Nepali content
+
+**Table Structure**:
+- Items grouped by category with category headers
+- Each category has its own table section
+- Uncategorized items displayed separately
+- Removed category column from item rows (shown as section headers instead)
 
 **Dependencies**:
 - `reportlab`: PDF generation
 - `Pillow`: Image processing
 
 **Output**: PDF files in `generated_pdfs/` directory
+
+**Key Methods**:
+- `_create_invoice_table()`: Creates category-grouped item tables
+- `_format_terms_as_list()`: Formats terms text as bulleted list
+- `_setup_fonts()`: Registers Nepali fonts if available
+- `generate_pdf()`: Main PDF generation method
 
 ### 5. Authentication (`auth.py`)
 
@@ -173,17 +221,25 @@ InvoiceGen/
 
 **Components**:
 - `render_invoice_form()`: Main invoice creation form
-- `render_company_section()`: Company logo and info
+- `render_company_section()`: Company logo, name (English/Nepali), registered number, and bank details
 - `render_invoice_details_section()`: Invoice metadata
 - `render_billing_section()`: Billing information
-- `render_items_section()`: Line items management
-- `render_notes_terms_section()`: Notes and terms
+- `render_items_section()`: Line items management with category grouping
+- `render_notes_terms_section()`: Notes and terms (with default terms)
 - `render_financial_summary()`: Financial calculations and actions
+
+**Key Features**:
+- Horizontal table layout for categories
+- Category-based item display (matches PDF layout)
+- Separate bank account fields (Bank Name, Account Name, Account Number)
+- Form data persistence via session state
+- All numeric inputs use consistent float types
 
 **Benefits**:
 - Code reusability
 - Easier maintenance
 - Better separation of concerns
+- Consistent UI/PDF layout
 
 ### 7. Utilities (`utils/`)
 
@@ -192,16 +248,25 @@ InvoiceGen/
 
 **Functions**:
 - `calculate_totals(invoice_data)`: Calculate all financial totals
-- `format_currency(amount)`: Format numbers as currency strings
+  - Subtotal (sum of all items)
+  - Taxable amount (only on selected items)
+  - Tax amount (based on taxable items only)
+  - Discount (percentage or fixed)
+  - Shipping
+  - Total (Grand Total)
+  - Amount paid
+  - Balance due
+- `format_currency(amount)`: Format numbers as currency strings (NPR format)
 
 #### `utils/constants.py`
 **Purpose**: Application-wide constants and default values.
 
 **Constants**:
-- `DEFAULT_INVOICE_DATA`: Default invoice structure
-- `SUPPORTED_IMAGE_FORMATS`: Allowed image types
+- `DEFAULT_INVOICE_DATA`: Default invoice structure with all fields
+- `SUPPORTED_IMAGE_FORMATS`: Allowed image types (PNG, JPG, JPEG)
 - `PDF_OUTPUT_DIR`: PDF output directory
 - `DATE_FORMAT`: Date format string
+- `DEFAULT_TERMS`: Pre-filled terms text
 
 ## Database Architecture
 
@@ -217,9 +282,13 @@ InvoiceGen/
 **Setup Process**:
 1. Create Supabase project at https://supabase.com
 2. Run `database/schema.sql` in SQL Editor
-3. Get project URL and anon key from Settings > API
-4. Configure `.env` file with credentials
-5. Set `USE_SUPABASE=true`
+3. Run migration files if table already exists:
+   - `migration_add_bank_account.sql`
+   - `migration_add_company_registered_number.sql`
+   - `migration_add_bank_fields.sql`
+4. Get project URL and anon key from Settings > API
+5. Configure `.env` file with credentials
+6. Set `USE_SUPABASE=true`
 
 **Connection Flow**:
 ```
@@ -248,14 +317,52 @@ User Request → app.py → database/invoice_db.py
               Format & Return to UI
 ```
 
+## Recent Updates and Features
+
+### Category-Based Item Grouping
+- Items are now grouped by category in both UI and PDF
+- Category headers displayed above each group
+- Removed category column from item rows
+- Better organization and readability
+- Uncategorized items shown separately
+
+### Bank Account Details
+- Separate fields for Bank Name, Account Name, and Account Number
+- Displayed on separate lines in PDF
+- Backward compatible with legacy `bank_account_details` field
+- Stored in separate database columns for better structure
+
+### Company Registered Number
+- New field for company registration/incorporation number
+- Displayed in PDF below company name
+- Stored in database for persistence
+
+### Improved Nepali Font Support
+- Supports multiple Nepali fonts (Preeti, NotoSansDevanagari, Mangal, Kalimati)
+- Automatic font detection
+- Proper Unicode handling
+- Falls back gracefully if no font available
+
+### Terms Formatting
+- Terms displayed as bulleted lists in PDF
+- Section headers (ending with ":") are bold
+- Bullet points properly indented
+- Default terms provided for convenience
+
+### Form Data Persistence
+- Form values retained across page reloads
+- Session state caching
+- Better user experience
+
 ## Performance Considerations
 
 ### Optimization Strategies
 
 1. **Lazy Loading**: Database connections are created only when needed
-2. **Caching**: Session state caches invoice data
+2. **Caching**: Session state caches invoice data and form values
 3. **Efficient Queries**: Database indexes on frequently queried fields
 4. **Component Modularity**: UI components load only when needed
+5. **Category Grouping**: Reduces table complexity and improves readability
 
 ### Scalability
 
@@ -330,6 +437,7 @@ User Request → app.py → database/invoice_db.py
 - PDF generation errors → User-friendly error messages
 - Invalid input → Streamlit validation
 - Missing files → Graceful degradation
+- Nepali font not available → Falls back to Unicode support
 
 ### Error Logging
 
@@ -421,6 +529,17 @@ Currently, errors are printed to console. For production:
    - Monitor file sizes (JSON storage)
    - Consider pagination for large datasets
 
+5. **Nepali Text Not Displaying**:
+   - Ensure Nepali font file is in `fonts/` directory
+   - Supported fonts: Preeti.ttf, NotoSansDevanagari-Regular.ttf, Mangal.ttf, Kalimati.ttf
+   - Font file must be a valid TTF file
+   - Application will fall back to Unicode support if no font available
+
+6. **Database Migration Issues**:
+   - Run migration SQL files in order
+   - Check if columns already exist before running migrations
+   - Verify database permissions
+
 ## Maintenance
 
 ### Regular Maintenance Tasks
@@ -429,6 +548,7 @@ Currently, errors are printed to console. For production:
    - Monitor database size
    - Regular backups
    - Index optimization
+   - Run migrations as needed
 
 2. **Dependencies**:
    - Update packages regularly
@@ -443,4 +563,3 @@ Currently, errors are printed to console. For production:
 ## License
 
 This project is open source and available for personal and commercial use.
-
